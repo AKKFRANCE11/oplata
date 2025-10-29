@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оплата - Grifters</title>
+    <style>
+        @import url('https://fonts.cdnfonts.com/css/lorenzo-sans');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Lorenzo Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-weight: 700;
+            background: #1a1a1a;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            padding: 20px 20px 0 20px;
+            transition: background 0.3s;
+            overflow-x: hidden;
+        }
+
+        body.dark-theme {
+            background: #1a1a1a;
+        }
+
+        body.light-theme {
+            background: #ffffff;
+        }
+
+        .copy-notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(76, 175, 80, 0.9);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            z-index: 10000;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .copy-notification.show {
+            opacity: 1;
+        }
+
+        .initial-loading {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s;
+        }
+
+        .initial-loading.fade-out {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 232, 20, 0.2);
+            border-top: 4px solid #ffe814;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .logo {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            cursor: pointer;
+            z-index: 1000;
+        }
+
+        .logo img {
+            height: 40px;
+            width: auto;
+        }
+
+        .payment-container {
+            background: #fafafa;
+            border-radius: 24px;
+            padding: 24px;
+            border: 2px solid #ffe814;
+            box-shadow: 0 0 60px rgba(255, 232, 20, 0.4);
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            margin-bottom: 24px;
+            margin-top: 60px;
+        }
+
+        /* Added styles for separate amount input screen */
+        .amount-input-screen {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        .amount-input-section {
+            margin-bottom: 24px;
+        }
+
+        .amount-input-label {
+            font-size: 18px;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .amount-input-wrapper {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .amount-input {
+            width: 100%;
+            padding: 16px 50px 16px 20px;
+            border: 2px solid #ffe814;
+            border-radius: 16px;
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            background: #fff;
+            color: #000;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .amount-input:focus {
+            border-color: #ffd700;
+            box-shadow: 0 0 20px rgba(255, 232, 20, 0.3);
+        }
+
+        .currency-symbol {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 24px;
+            font-weight: 700;
+            color: #000;
+            pointer-events: none;
+        }
+
+        .quick-amounts {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .quick-amount-btn {
+            padding: 12px;
+            border: 2px solid #ffe814;
+            border-radius: 12px;
+            background: #fff;
+            font-size: 16px;
+            font-weight: 600;
+            color: #000;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .quick-amount-btn:hover {
+            background: #ffe814;
+            transform: translateY(-2px);
+        }
+
+        .quick-amount-btn:active {
+            transform: translateY(0);
+        }
+
+        .continue-button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 16px;
+            background: #ffe814;
+            font-size: 18px;
+            font-weight: 700;
+            color: #000;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .continue-button:hover {
+            background: #ffd700;
+            transform: translateY(-2px);
+        }
+
+        .continue-button:active {
+            transform: translateY(0);
+        }
+        /* </CHANGE> */
+
+        /* Added styles for payment methods screen */
+        .payment-methods-screen {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+        /* </CHANGE> */
+
+        .header-text {
+            font-size: 32px;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 4px;
+            text-align: center;
+            letter-spacing: -0.5px;
+        }
+
+        .amount-clickable {
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .amount-clickable:hover {
+            opacity: 0.7;
+        }
+
+        .store-text {
+            font-size: 16px;
+            color: rgba(0, 0, 0, 0.5);
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .store-name {
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .store-name:hover {
+            opacity: 0.7;
+        }
+
+        .payment-button {
+            width: 100%;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 16px;
+            background: #f5f5f5;
+            font-size: 17px;
+            font-weight: 600;
+            color: #000;
+            cursor: pointer;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .payment-button:hover {
+            background: #e8e8e8;
+            transform: translateY(-2px);
+        }
+
+        .payment-button img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            object-fit: cover;
+        }
+
+        .new-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #98FB98;
+            color: #000;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .loading-screen {
+            display: none;
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 16px;
+            background: rgba(255, 232, 20, 0.2);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: #ffe814;
+            width: 0%;
+            transition: width 0.1s linear;
+            border-radius: 8px;
+        }
+
+        .details-screen {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .payment-amount {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            color: #000;
+            margin-bottom: 16px;
+            background: #e8e8e8;
+            padding: 16px;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .payment-amount:hover {
+            background: #d8d8d8;
+        }
+
+        .copy-box {
+            background: #f5f5f5;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: 2px solid #ffe814;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .copy-box:hover {
+            background: #e8e8e8;
+        }
+
+        .copy-box-text {
+            font-size: 18px;
+            font-weight: 600;
+            color: #000;
+            letter-spacing: 1px;
+            word-break: break-all;
+        }
+
+        .copy-button {
+            background: #fff;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .copy-button.copied {
+            background: #90EE90;
+            color: #000;
+        }
+
+        .small-boxes {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .small-box {
+            flex: 1;
+            background: #f5f5f5;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid #ffe814;
+        }
+
+        .timer {
+            font-size: 24px;
+            font-weight: 700;
+            color: #000;
+        }
+
+        .back-button {
+            width: 100%;
+            padding: 8px;
+            border: none;
+            border-radius: 12px;
+            background: #F08080;
+            color: #000;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .back-button:hover {
+            opacity: 0.8;
+        }
+
+        .footer-text {
+            text-align: center;
+            color: rgba(0, 0, 0, 0.5);
+            font-size: 14px;
+            margin-top: 16px;
+        }
+
+        .timeout-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .timeout-text {
+            font-size: 20px;
+            color: #000;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .crypto-amount {
+            font-size: 14px;
+            color: rgba(0, 0, 0, 0.6);
+            margin-top: 4px;
+        }
+
+        .qr-code-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .qr-code-container img {
+            width: 200px;
+            height: 200px;
+            border-radius: 16px;
+            border: 2px solid #ffe814;
+            background: #fff;
+            padding: 8px;
+        }
+
+        .trc-button {
+            width: 100%;
+            padding: 16px;
+            border: none;
+            border-radius: 16px;
+            background: #f5f5f5;
+            color: #000;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+            border: 2px solid #ffe814;
+        }
+
+        .trc-button:hover {
+            background: #e8e8e8;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .bottom-logo {
+            text-align: center;
+            margin-top: 16px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .bottom-logo img {
+            height: 40px;
+            opacity: 0.6;
+        }
+
+        .bottom-navigation {
+            background: #333333;
+            border-radius: 24px 24px 0 0;
+            max-width: 500px;
+            width: 100%;
+            padding: 24px 24px 200px 24px;
+            margin-top: 0;
+            color: #fff;
+            margin-bottom: -200px;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .nav-logo img {
+            height: 32px;
+            width: 32px;
+            border-radius: 8px;
+        }
+
+        .nav-logo span {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .nav-link {
+            color: #6DB3F2;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .nav-link:hover {
+            opacity: 0.7;
+        }
+
+        .theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            width: 80px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            cursor: pointer;
+            position: relative;
+            transition: background 0.3s;
+            margin-bottom: 20px;
+        }
+
+        .theme-toggle-slider {
+            position: absolute;
+            width: 32px;
+            height: 32px;
+            background: #fff;
+            border-radius: 50%;
+            top: 4px;
+            left: 4px;
+            transition: transform 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .theme-toggle.active .theme-toggle-slider {
+            transform: translateX(40px);
+        }
+
+        .contact-info {
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .phone-number {
+            font-size: 18px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px 10px 0 10px;
+            }
+
+            .payment-container {
+                padding: 20px;
+                margin-top: 50px;
+            }
+
+            .logo img {
+                height: 32px;
+            }
+
+            .header-text {
+                font-size: 26px;
+            }
+
+            .amount-input {
+                font-size: 20px;
+                padding: 14px 45px 14px 16px;
+            }
+
+            .currency-symbol {
+                font-size: 20px;
+                right: 16px;
+            }
+
+            .quick-amounts {
+                gap: 8px;
+            }
+
+            .quick-amount-btn {
+                padding: 10px;
+                font-size: 14px;
+            }
+
+            .payment-button {
+                padding: 12px 16px;
+                font-size: 15px;
+            }
+
+            .payment-button img {
+                width: 28px;
+                height: 28px;
+            }
+
+            .copy-box-text {
+                font-size: 14px;
+            }
+
+            .copy-button {
+                font-size: 12px;
+                padding: 6px 12px;
+            }
+
+            .payment-amount {
+                font-size: 22px;
+                padding: 12px;
+            }
+
+            .qr-code-container img {
+                width: 160px;
+                height: 160px;
+            }
+
+            .timer {
+                font-size: 20px;
+            }
+
+            .bottom-navigation {
+                padding: 20px 20px 150px 20px;
+                margin-bottom: -150px;
+            }
+
+            .nav-links {
+                gap: 12px;
+            }
+
+            .nav-link {
+                font-size: 13px;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .payment-container {
+                padding: 16px;
+            }
+
+            .header-text {
+                font-size: 22px;
+            }
+
+            .amount-input {
+                font-size: 18px;
+            }
+
+            .quick-amount-btn {
+                font-size: 13px;
+                padding: 8px;
+            }
+
+            .copy-box {
+                padding: 16px;
+            }
+
+            .small-boxes {
+                gap: 8px;
+            }
+
+            .small-box {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body class="dark-theme">
+    <div class="copy-notification" id="copyNotification">Скопировано</div>
+
+    <div class="initial-loading" id="initialLoading">
+        <div class="spinner"></div>
+    </div>
+
+    <div class="logo" onclick="window.open('https://tbank.ru', '_blank')">
+        <img src="https://happymodern.ru/wp-content/uploads/2025/03/t36wgg6adqenc0yfgd5gouzglhw3d8zp.png" alt="T-Bank">
+    </div>
+
+    <div class="payment-container">
+        <!-- Separated amount input into its own screen -->
+        <div id="amountInputScreen" class="amount-input-screen">
+            <div class="amount-input-section">
+                <div class="amount-input-label">Введите сумму пополнения</div>
+                <div class="amount-input-wrapper">
+                    <input type="number" id="amountInput" class="amount-input" value="500" min="1" step="1">
+                    <span class="currency-symbol">₽</span>
+                </div>
+                <div class="quick-amounts">
+                    <button class="quick-amount-btn" onclick="setAmount(1000)">1000₽</button>
+                    <button class="quick-amount-btn" onclick="setAmount(5000)">5000₽</button>
+                    <button class="quick-amount-btn" onclick="setAmount(10000)">10000₽</button>
+                </div>
+                <button class="continue-button" onclick="proceedToPaymentMethods()">Продолжить</button>
+            </div>
+        </div>
+        <!-- </CHANGE> -->
+
+        <!-- Moved payment methods to separate screen -->
+        <div id="paymentMethodsScreen" class="payment-methods-screen">
+            <h1 class="header-text">К оплате <span class="amount-clickable" onclick="copyCurrentAmount()" id="displayAmount">500</span>₽</h1>
+            <p class="store-text">Магазин: <span class="store-name" onclick="copyText('Grifters')">Grifters</span></p>
+            
+            <button class="payment-button" onclick="showPayment('card')">
+                <img src="https://storage.googleapis.com/kaggle-datasets-images/5127273/8574580/6e92670f3ea70076264210e5da383d26/dataset-card.jpg?t=2025-01-08-06-28-43" alt="Card">
+                Tpay Оплата картой
+            </button>
+
+            <button class="payment-button" onclick="showPayment('sbp')">
+                <img src="https://freesoft.ru/storage/images/740/7397/739608/739608_normal.png" alt="SBP">
+                Оплатить по СБП
+            </button>
+
+            <button class="payment-button" onclick="showPayment('crypto')" style="position: relative;">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/0/01/USDT_Logo.png" alt="Crypto">
+                Оплатить криптовалютой
+                <span class="new-badge">Новое</span>
+            </button>
+
+            <!-- Updated CryptoBot logo URL -->
+            <button class="payment-button" onclick="window.open('http://t.me/send?start=IVC1RvnZnd43', '_blank')">
+                <img src="https://hirehi.ru/static/uploads/CryptoBot_20250919143430.webp" alt="CryptoBot">
+                Оплатить через CryptoBot
+            </button>
+            <!-- </CHANGE> -->
+
+            <div class="bottom-logo">
+                <img src="https://dvsmart.ru/images/visa_mastercard_maestro_mir1.png" alt="Payment Systems">
+            </div>
+        </div>
+        <!-- </CHANGE> -->
+
+        <div id="loadingScreen" class="loading-screen">
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div id="cardScreen" class="details-screen">
+            <div class="payment-amount" onclick="copyCurrentAmount()" id="cardAmount">К оплате 500₽</div>
+            
+            <div class="copy-box" onclick="copyWithButton(this, '2204120127746416')">
+                <span class="copy-box-text">2204120127746416</span>
+                <button class="copy-button" onclick="event.stopPropagation(); copyWithButton(this.parentElement, '2204120127746416')">Копировать</button>
+            </div>
+
+            <div class="small-boxes">
+                <div class="small-box">
+                    <div class="timer" id="timer">10:00</div>
+                </div>
+                <div class="small-box">
+                    <button class="back-button" onclick="goBack()">Назад</button>
+                </div>
+            </div>
+
+            <p class="footer-text">После перевода вы будите переведы на сайт <span class="store-name" onclick="copyText('Grifters')">Grifters</span></p>
+        </div>
+
+        <div id="sbpScreen" class="details-screen">
+            <div class="payment-amount" onclick="copyCurrentAmount()" id="sbpAmount">К оплате 500₽</div>
+            
+            <div class="copy-box" onclick="copyWithButton(this, '2204120127746416')">
+                <span class="copy-box-text">2204120127746416</span>
+                <button class="copy-button" onclick="event.stopPropagation(); copyWithButton(this.parentElement, '2204120127746416')">Копировать</button>
+            </div>
+
+            <div class="small-boxes">
+                <div class="small-box">
+                    <div class="timer" id="timer2">10:00</div>
+                </div>
+                <div class="small-box">
+                    <button class="back-button" onclick="goBack()">Назад</button>
+                </div>
+            </div>
+
+            <p class="footer-text">После перевода вы будите переведы на сайт <span class="store-name" onclick="copyText('Grifters')">Grifters</span></p>
+        </div>
+
+        <div id="cryptoScreen" class="details-screen">
+            <div class="payment-amount" onclick="copyCurrentAmount()" id="cryptoAmount">К оплате 500₽</div>
+            
+            <div class="qr-code-container">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=TSq3ejw2RfQqggnjc9HWxG3GrLKbaZrSMa" alt="QR Code">
+            </div>
+            
+            <button class="trc-button" id="trcButton">TRC-20</button>
+            
+            <div class="copy-box" onclick="copyWithButton(this, 'TSq3ejw2RfQqggnjc9HWxG3GrLKbaZrSMa')">
+                <span class="copy-box-text">TSq3ejw2RfQqggnjc9HWxG3GrLKbaZrSMa</span>
+                <button class="copy-button" onclick="event.stopPropagation(); copyWithButton(this.parentElement, 'TSq3ejw2RfQqggnjc9HWxG3GrLKbaZrSMa')">Копировать</button>
+            </div>
+            <div class="crypto-amount" style="text-align: center; margin-bottom: 12px;" id="usdtAmount">≈ 5.26 USDT</div>
+
+            <div class="small-boxes">
+                <div class="small-box">
+                    <div class="timer" id="timer3">10:00</div>
+                </div>
+                <div class="small-box">
+                    <button class="back-button" onclick="goBack()">Назад</button>
+                </div>
+            </div>
+
+            <p class="footer-text">После перевода вы будите переведы на сайт <span class="store-name" onclick="copyText('Grifters')">Grifters</span></p>
+        </div>
+
+        <div id="timeoutScreen" class="timeout-screen">
+            <p class="timeout-text">Время на перевод прошло:(<br>вам нужно начать заново</p>
+            <button class="back-button" onclick="goBack()">Назад</button>
+        </div>
+    </div>
+
+    <div class="bottom-navigation">
+        <div class="nav-logo">
+            <img src="https://storage.googleapis.com/kaggle-datasets-images/5127273/8574580/6e92670f3ea70076264210e5da383d26/dataset-card.jpg?t=2025-01-08-06-28-43" alt="Logo">
+            <span>Т-Банк</span>
+        </div>
+
+        <div class="nav-links">
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">О Т-Банке</a>
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Новости</a>
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Блог</a>
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Работа</a>
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Точки пополнения</a>
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Банкоматы</a>
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Курсы валют</a>
+        </div>
+
+        <div class="nav-links">
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Контакты</a>
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Безопасность</a>
+            <a class="nav-link" onclick="window.open('https://tbank.ru', '_blank')">Для инвесторов</a>
+        </div>
+
+        <div class="theme-toggle active" id="themeToggle" onclick="toggleTheme()">
+            <div class="theme-toggle-slider">
+                <span id="themeIcon">🌙</span>
+            </div>
+        </div>
+
+        <div class="contact-info">
+            <div class="phone-number">8 800 333-33-33 или 999</div>
+            <div>Бесплатно для звонков по России</div>
+        </div>
+    </div>
+
+    <script>
+        let currentAmount = 500;
+        const USDT_RATE = 95; // 1 USDT ≈ 95 RUB
+
+        function proceedToPaymentMethods() {
+            updateAmount();
+            document.getElementById('amountInputScreen').style.display = 'none';
+            document.getElementById('paymentMethodsScreen').style.display = 'block';
+        }
+        // </CHANGE>
+
+        function updateAmount() {
+            const input = document.getElementById('amountInput');
+            currentAmount = parseInt(input.value) || 500;
+            
+            // Update display amount
+            document.getElementById('displayAmount').textContent = currentAmount;
+            
+            // Update all payment screens
+            document.getElementById('cardAmount').innerHTML = `К оплате ${currentAmount}₽`;
+            document.getElementById('sbpAmount').innerHTML = `К оплате ${currentAmount}₽`;
+            document.getElementById('cryptoAmount').innerHTML = `К оплате ${currentAmount}₽`;
+            
+            // Update USDT amount
+            const usdtAmount = (currentAmount / USDT_RATE).toFixed(2);
+            document.getElementById('usdtAmount').textContent = `≈ ${usdtAmount} USDT`;
+        }
+
+        function setAmount(amount) {
+            document.getElementById('amountInput').value = amount;
+            updateAmount();
+        }
+
+        function copyCurrentAmount() {
+            copyAmount(currentAmount.toString());
+        }
+
+        // Listen to input changes
+        document.addEventListener('DOMContentLoaded', function() {
+            const input = document.getElementById('amountInput');
+            input.addEventListener('input', updateAmount);
+            input.addEventListener('change', updateAmount);
+        });
+
+        window.addEventListener('load', function() {
+            setTimeout(function() {
+                const initialLoading = document.getElementById('initialLoading');
+                initialLoading.classList.add('fade-out');
+                setTimeout(function() {
+                    initialLoading.style.display = 'none';
+                }, 500);
+            }, 2000);
+        });
+
+        let timerInterval;
+        let currentTimer = 600;
+        let progressInterval;
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const notification = document.getElementById('copyNotification');
+                notification.classList.add('show');
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 2000);
+            });
+        }
+
+        function copyAmount(amount) {
+            navigator.clipboard.writeText(amount).then(() => {
+                const notification = document.getElementById('copyNotification');
+                notification.classList.add('show');
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            });
+        }
+
+        function copyWithButton(element, text) {
+            const button = element.querySelector('.copy-button');
+            const originalText = button.textContent;
+            
+            navigator.clipboard.writeText(text).then(() => {
+                button.textContent = 'Скопировано';
+                button.classList.add('copied');
+                
+                setTimeout(() => {
+                    button.textContent = originalText;
+                    button.classList.remove('copied');
+                }, 3000);
+            });
+        }
+
+        function showPayment(type) {
+            const paymentMethodsScreen = document.getElementById('paymentMethodsScreen');
+            const loadingScreen = document.getElementById('loadingScreen');
+            const progressBar = document.getElementById('progressBar');
+            
+            paymentMethodsScreen.style.display = 'none';
+            // </CHANGE>
+            loadingScreen.style.display = 'block';
+            progressBar.style.width = '0%';
+
+            let progress = 0;
+            progressInterval = setInterval(() => {
+                progress += 5;
+                progressBar.style.width = progress + '%';
+                
+                if (progress >= 100) {
+                    clearInterval(progressInterval);
+                    setTimeout(() => {
+                        loadingScreen.style.display = 'none';
+                        
+                        if (type === 'card') {
+                            document.getElementById('cardScreen').style.display = 'block';
+                            startTimer('timer');
+                        } else if (type === 'sbp') {
+                            document.getElementById('sbpScreen').style.display = 'block';
+                            startTimer('timer2');
+                        } else if (type === 'crypto') {
+                            document.getElementById('cryptoScreen').style.display = 'block';
+                            startTimer('timer3');
+                        }
+                    }, 200);
+                }
+            }, 40);
+        }
+
+        function startTimer(timerId) {
+            currentTimer = 600;
+            const timerElement = document.getElementById(timerId);
+            
+            clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                currentTimer--;
+                
+                const minutes = Math.floor(currentTimer / 60);
+                const seconds = currentTimer % 60;
+                timerElement.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (currentTimer <= 0) {
+                    clearInterval(timerInterval);
+                    showTimeout();
+                }
+            }, 1000);
+        }
+
+        function showTimeout() {
+            document.getElementById('cardScreen').style.display = 'none';
+            document.getElementById('sbpScreen').style.display = 'none';
+            document.getElementById('cryptoScreen').style.display = 'none';
+            document.getElementById('timeoutScreen').style.display = 'block';
+        }
+
+        function goBack() {
+            clearInterval(timerInterval);
+            clearInterval(progressInterval);
+            document.getElementById('cardScreen').style.display = 'none';
+            document.getElementById('sbpScreen').style.display = 'none';
+            document.getElementById('cryptoScreen').style.display = 'none';
+            document.getElementById('timeoutScreen').style.display = 'none';
+            document.getElementById('paymentMethodsScreen').style.display = 'none';
+            document.getElementById('amountInputScreen').style.display = 'block';
+            // </CHANGE>
+        }
+
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('themeIcon');
+            const themeToggle = document.getElementById('themeToggle');
+            
+            if (body.classList.contains('dark-theme')) {
+                body.classList.remove('dark-theme');
+                body.classList.add('light-theme');
+                themeToggle.classList.remove('active');
+                themeIcon.textContent = '☀️';
+            } else {
+                body.classList.remove('light-theme');
+                body.classList.add('dark-theme');
+                themeToggle.classList.add('active');
+                themeIcon.textContent = '🌙';
+            }
+        }
+    </script>
+</body>
+</html>
